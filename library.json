@@ -6,7 +6,7 @@
         "type": "git",
         "url": "https://github.com/Domochip/Palazzetti.git"
     },
-    "version": "4.1.1",
+    "version": "4.1.2",
     "examples": "examples/*/*.cpp",
     "frameworks": "arduino",
     "platforms": [
