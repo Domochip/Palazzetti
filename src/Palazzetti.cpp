@@ -1950,30 +1950,47 @@ Palazzetti::CommandResult Palazzetti::switchOff(StatusData *result /* = nullptr 
     return cmdRes;
 }
 
+// STATUS of a stove switched off or in alarm: 0 Off, 1 Off (Chrono enabled), 10 Fire Stop, above 200 an alarm
+static bool isStopped(uint16_t status)
+{
+    return status <= 1 || status == 10 || status > 200;
+}
+
 Palazzetti::CommandResult Palazzetti::switchOn(StatusData *result /* = nullptr */)
 {
     RETURN_IF_ERROR(initialize());
 
-    // (original: iSwitchOnAtech)
-    // Custom: original is using fumisComWriteWord, and returns -1 for any error
-    if (_MOD < 500 || 599 < _MOD)
-        RETURN_IF_ERROR(fumisComWriteByte(0x2044, 2));
-    else
-        RETURN_IF_ERROR(fumisComWriteByte(0x2044, 0x12));
-
-    // poll STATUS for 1200ms max while it succeeds and remains in the start-up states 0-3
-    // (if stove doens't need to heat up, it moves from STATUS=3 to 9 (ECO STOP) in 1.2s max)
     StatusData status;
-    unsigned long startTime = millis();
     CommandResult cmdRes;
+    uint8_t attempts = 2;
     do
     {
-        yield();
-        cmdRes = getStatus(status);
-    } while (cmdRes == CommandResult::OK && status.STATUS <= 3 && millis() - startTime < 1200);
+        // (original: iSwitchOnAtech)
+        // Custom: original is using fumisComWriteWord, and returns -1 for any error
+        if (_MOD < 500 || 599 < _MOD)
+            RETURN_IF_ERROR(fumisComWriteByte(0x2044, 2));
+        else
+            RETURN_IF_ERROR(fumisComWriteByte(0x2044, 0x12));
+
+        // poll STATUS for 1200ms max while it succeeds and the stove remains stopped or in the start-up states 2-3
+        // (if stove doesn't need to heat up, it moves from STATUS=3 to 9 (ECO STOP) in 1.2s max)
+        unsigned long startTime = millis();
+        do
+        {
+            yield();
+            cmdRes = getStatus(status);
+        } while (cmdRes == CommandResult::OK && (isStopped(status.STATUS) || status.STATUS <= 3) && millis() - startTime < 1200);
+
+        // still stopped: the command was lost, send it again
+    } while (cmdRes == CommandResult::OK && isStopped(status.STATUS) && --attempts);
 
     if (result)
         *result = status;
+
+    // STATUS was read but the stove has not started after the last attempt
+    if (cmdRes == CommandResult::OK && isStopped(status.STATUS))
+        return CommandResult::ERROR;
+
     return cmdRes;
 }
 
