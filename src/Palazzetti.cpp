@@ -1920,40 +1920,55 @@ Palazzetti::CommandResult Palazzetti::setSilentMode(uint8_t silentMode, SetSilen
     return CommandResult::OK;
 }
 
-Palazzetti::CommandResult Palazzetti::switchOff(StatusData *result /* = nullptr */)
-{
-    RETURN_IF_ERROR(initialize());
-
-    // STATUS before the command, to detect its change
-    StatusData status;
-    RETURN_IF_ERROR(getStatus(status));
-    uint16_t statusBefore = status.STATUS;
-
-    // (original: iSwitchOffAtech)
-    // Custom: original is using fumisComWriteWord, and returns -1 for any error
-    if (_MOD < 500 || 599 < _MOD)
-        RETURN_IF_ERROR(fumisComWriteByte(0x2044, 1));
-    else
-        RETURN_IF_ERROR(fumisComWriteByte(0x2044, 0x11));
-
-    // poll STATUS for 400ms max while it succeeds and the stove was ON (statusBefore > 1) and hasn't changed yet
-    unsigned long startTime = millis();
-    CommandResult cmdRes;
-    do
-    {
-        yield();
-        cmdRes = getStatus(status);
-    } while (cmdRes == CommandResult::OK && statusBefore > 1 && status.STATUS == statusBefore && millis() - startTime < 400);
-
-    if (result)
-        *result = status;
-    return cmdRes;
-}
-
 // STATUS of a stove switched off or in alarm: 0 Off, 1 Off (Chrono enabled), 10 Fire Stop, above 200 an alarm
 static bool isStopped(uint16_t status)
 {
     return status <= 1 || status == 10 || status > 200;
+}
+
+Palazzetti::CommandResult Palazzetti::switchOff(StatusData *result /* = nullptr */)
+{
+    RETURN_IF_ERROR(initialize());
+
+    // STATUS before the command, to detect that its alarm is cleared
+    StatusData status;
+    RETURN_IF_ERROR(getStatus(status));
+    uint16_t statusBefore = status.STATUS;
+
+    CommandResult cmdRes;
+    bool done; // stove stopped, without the alarm it had before the command
+    uint8_t attempts = 2;
+    do
+    {
+        // (original: iSwitchOffAtech)
+        // Custom: original is using fumisComWriteWord, and returns -1 for any error
+        if (_MOD < 500 || 599 < _MOD)
+            RETURN_IF_ERROR(fumisComWriteByte(0x2044, 1));
+        else
+            RETURN_IF_ERROR(fumisComWriteByte(0x2044, 0x11));
+
+        // poll STATUS for 800ms max while it succeeds and the stove remains running or in the same alarm
+        // (it moves to its final STATUS in 0.6s max: the longest is from 11 to 6 then 10; from 3-4 it goes to alarm 241)
+        unsigned long startTime = millis();
+        do
+        {
+            yield();
+            cmdRes = getStatus(status);
+            done = isStopped(status.STATUS) && (status.STATUS <= 200 || status.STATUS != statusBefore);
+        } while (cmdRes == CommandResult::OK && !done && millis() - startTime < 800);
+
+        // still running or same alarm: the command may be lost, send it again
+    } while (cmdRes == CommandResult::OK && !done && --attempts);
+
+    if (result)
+        *result = status;
+
+    // STATUS was read but the stove still runs after the last attempt
+    // (17 Keep Fire is not an error: it can remain up to 15s once the stove is switched off)
+    if (cmdRes == CommandResult::OK && !isStopped(status.STATUS) && status.STATUS != 17)
+        return CommandResult::ERROR;
+
+    return cmdRes;
 }
 
 Palazzetti::CommandResult Palazzetti::switchOn(StatusData *result /* = nullptr */)
