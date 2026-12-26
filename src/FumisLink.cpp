@@ -167,8 +167,11 @@ bool FumisLink::waitAvailable(unsigned long timeoutMs)
     unsigned long startTime = millis();
     while (_port->available() == 0)
     {
-        if (millis() - startTime >= timeoutMs)
+        unsigned long elapsed = millis() - startTime;
+        if (elapsed >= timeoutMs)
             return false;
+        if (elapsed >= 100) // longer than between two Polls: the stove stopped its bus or is not connected, let the system (Wi-Fi) run
+            yield();
     }
     return true;
 }
@@ -201,6 +204,8 @@ FumisLink::Result FumisLink::readBytes(uint8_t *dst, uint8_t count, unsigned lon
 }
 
 // Wait for a stove Poll: the stove then listens and the box may send one Request
+// (not in original) up to POLL_TIMEOUT_MS, or POLL_TIMEOUT_NO_STOVE_MS when the last call received no Poll:
+// a disconnected stove costs the long wait only once
 // (original: fumisWaitRequest, which also read the Response, now readResponse)
 FumisLink::Result FumisLink::waitPoll()
 {
@@ -214,8 +219,9 @@ FumisLink::Result FumisLink::waitPoll()
     _rxAligned = false;
 
     unsigned long startTime = millis(); // var_10 (instead of time())
+    unsigned long timeoutMs = _lastPollReceived ? POLL_TIMEOUT_MS : POLL_TIMEOUT_NO_STOVE_MS;
 
-    Result res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, POLL_TIMEOUT_MS);
+    Result res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, timeoutMs);
 
     // (not in original) fast path on the aligned buffer, frame by frame: the Poll may come right away,
     // or after up to 4 display frames (mostly the display Poll 0x07 then the Response 0x09 to the display Read, ~14ms after the Response;
@@ -225,6 +231,7 @@ FumisLink::Result FumisLink::waitPoll()
         if (frame.isValid(FumisFrame::Type::Poll))
         {
             delayMicroseconds(2000); // 2ms guard: the stove listens ~0.2ms after the end of its Poll
+            _lastPollReceived = true;
             return Result::Ok;
         }
         if (skipped == 4 || !frame.isDisplay())
@@ -233,9 +240,9 @@ FumisLink::Result FumisLink::waitPoll()
         // the stove sends a break after its frames to the display, received as one 0x00 byte (ESP8266 and ESP32);
         // with any other UART behavior the next frame is not valid and the silence below is used
         uint8_t breakByte;
-        res = readBytes(&breakByte, 1, startTime, POLL_TIMEOUT_MS);
+        res = readBytes(&breakByte, 1, startTime, timeoutMs);
         if (res == Result::Ok)
-            res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, POLL_TIMEOUT_MS);
+            res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, timeoutMs);
     }
 
     while (res == Result::Ok)
@@ -245,14 +252,18 @@ FumisLink::Result FumisLink::waitPoll()
         if (waitAvailable(13))
         {
             memmove(frame.bytes, frame.bytes + 1, FumisFrame::SIZE - 1);
-            res = readBytes(frame.bytes + FumisFrame::SIZE - 1, 1, startTime, POLL_TIMEOUT_MS);
+            res = readBytes(frame.bytes + FumisFrame::SIZE - 1, 1, startTime, timeoutMs);
         }
         else if (frame.isValid(FumisFrame::Type::Poll))
+        {
+            _lastPollReceived = true;
             return Result::Ok;
+        }
         else
-            res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, POLL_TIMEOUT_MS); // (not in original) full frame then silence but not a Poll: drop it
+            res = readBytes(frame.bytes, FumisFrame::SIZE, startTime, timeoutMs); // (not in original) full frame then silence but not a Poll: drop it
     }
-    return Result::NoPoll; // readBytes only fails with Timeout, here after POLL_TIMEOUT_MS
+    _lastPollReceived = false;
+    return Result::NoPoll; // readBytes only fails with Timeout, here after timeoutMs
 }
 
 // Read the next frame, whatever it is (Response, or echo of the Request on the V1 board)

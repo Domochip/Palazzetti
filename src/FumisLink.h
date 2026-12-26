@@ -26,7 +26,7 @@ public:
     enum class Result : uint8_t
     {
         Ok,
-        NoPoll,    // no Poll within POLL_TIMEOUT_MS: no stove connected, or not polling; not retried
+        NoPoll,    // no Poll in time (see POLL_TIMEOUT_MS): no stove connected, or not polling; not retried
         Timeout,   // echo or Response not complete within FRAME_TIMEOUT_MS
         BadFrame,  // Response with a wrong type or checksum
         Collision, // V1 board: the echo differs from the Request, something else was on the bus
@@ -59,9 +59,12 @@ public:
 private:
     // frame time limits (original: 3000ms for every frame in var_10, checked after each select of 2300ms, myData.4216 + myData.4220)
     // NOTE : the longest measured "select" is ~35ms
-    // Poll: the stove sends one at least every ~69ms, so waitPoll finds one within ~85ms;
-    // no Poll within this time means no stove is connected, or it is not polling: not retried
-    static constexpr unsigned long POLL_TIMEOUT_MS = 250;
+    // Poll: the stove sends one at least every ~69ms, so waitPoll normally finds one within ~85ms.
+    // But the stove stops its bus for ~1.2s when it saves changed settings to its flash (e.g. setpoint then CMD ON):
+    // the wait must be longer than that, or the command is lost
+    static constexpr unsigned long POLL_TIMEOUT_MS = 2000;
+    // Poll, when the last wait found none: probably no stove connected, so don't block the application 2s at each command
+    static constexpr unsigned long POLL_TIMEOUT_NO_STOVE_MS = 250;
     // echo or Response: received during the Request or right after it (11 bytes: 2.9ms), plus the ESP delay to make them available
     static constexpr unsigned long FRAME_TIMEOUT_MS = 30;
 
@@ -85,6 +88,7 @@ private:
     //   1 open and idle, 2 waiting for a Poll, 3 Poll received, 4 waiting for a Response, 5 Response received:
     //   now the order of the code in exchange, waitPoll and readResponse
     // CommandResult dword_433248 = CommandResult::OK;      // sFumisComData.8 last error of the serial layer : always set but never get (not reproduced)
+    bool _lastPollReceived = false;    // (not in original) result of the last waitPoll, chooses the timeout of the next one
     bool _rxAligned = false;           // (not in original) a valid Response was just read: the next RX byte starts a stove frame
     unsigned long _lastResponseMs = 0; // (not in original) millis() of that Response
 };
