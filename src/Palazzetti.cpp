@@ -253,11 +253,12 @@ Palazzetti::CommandResult Palazzetti::updateErrorFlags()
 
     eFlags = eFlags + (t3Err * 4) + (t4Err * 8) + (t5Err * 16);
 
-    if (_DP_PRESS > 0)
+    // Custom: the tolerance is PAR 79 [%], no check when it is 0, like the stove
+    if (_DP_PRESS > 0 && _PARAMS[0x4F] > 0)
     {
         float dpTarget = (float)_DP_TARGET;
         float dpPress = (float)_DP_PRESS;
-        float dpTolerance = dpTarget * ((float)_PARAMS[0x59] / 100.0f);
+        float dpTolerance = dpTarget * ((float)_PARAMS[0x4F] / 100.0f);
 
         if (dpPress > (dpTarget - dpTolerance) && dpPress < (dpTarget + dpTolerance))
         {

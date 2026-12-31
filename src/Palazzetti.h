@@ -282,7 +282,7 @@ private:
     //
     // --- Safety ------------------------------------------------------------------------------------------------------
     //     78     door open: max time [s] (Fumis: flame sensor level for flame on)
-    //     79     delta-P: allowed difference with the target [%], this library uses PAR 89 for EFLAGS (Fumis: flame sensor level for flame off)
+    //     79     delta-P: allowed difference with the target [%], 0 = no check (Fumis: flame sensor level for flame off)
     //     80     delta-P: time before the alarm [min] (Fumis: delay before flame off [s])
     //     81     underpressure setpoint when fan 2 is a chimney fan
     //     82     delta-P: min pressure
