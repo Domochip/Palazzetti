@@ -544,6 +544,10 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     uint8_t bVar1 = _PARAMS[0x4C];
     _UICONFIG = bVar1;
 
+    // Custom: when PAR 76 is 0, the stove uses the configuration 1
+    if (bVar1 == 0)
+        bVar1 = 1;
+
     RETURN_IF_ERROR(fumisComReadBuff(((bVar1 - 1) * 4) + 0x1E36, buf2));
 
     bool bVar2 = ((buf2[0] & 0x20) != 0);
@@ -977,7 +981,8 @@ Palazzetti::CommandResult Palazzetti::readStaticData()
 
         _PSENSTYPE = 0;
 
-        if (0 < (_HPARAMS[(_UICONFIG + 0xD) * 4 / 2] & 0x10))
+        // Custom: configuration 1 when UICONFIG is 0, see readStoveConfiguration
+        if (0 < (_HPARAMS[((_UICONFIG ? _UICONFIG : 1) + 0xD) * 4 / 2] & 0x10))
             _PSENSTYPE = 2;
         else if (1 < var_18)
             _PSENSTYPE = 1;

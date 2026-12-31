@@ -442,7 +442,6 @@ private:
     // and "Configuration n H": Configuration 1 L = hPAR 27, 1 H = hPAR 28, 2 L = hPAR 29, 2 H = hPAR 30...
     // UICONFIG (PAR 76) = n selects the configuration n: L = hPAR 25 + 2n, H = hPAR 26 + 2n.
     // (fw) The stove also uses the entry 1 when PAR 76 is 0. It copies the entry to 0x2092 (L) and 0x2094 (H).
-    // (Domochip/WPalaControl#127: this library reads the words before the table when PAR 76 is 0)
     //
     // --- Configuration L flags ---------------------------------------------------------------------------------------
     //     +1     (fw) fan 1 regulated in RPM (Hall sensor)
