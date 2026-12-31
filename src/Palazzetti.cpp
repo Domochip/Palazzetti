@@ -690,6 +690,11 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
         }
     }
 
+    // Custom: hydro stove with a room setpoint: T5 until the room probe is found, see readRoomProbe
+    _roomProbeFound = !(_FLUID == 0 && (_STOVETYPE == 2 || _STOVETYPE == 4));
+    if (!_roomProbeFound)
+        RETURN_IF_ERROR(readTemperatures());
+
     ///*iGetStoveConfigurationAtech OK*/
     return CommandResult::OK;
 }
@@ -786,6 +791,33 @@ Palazzetti::CommandResult Palazzetti::readTemperatures()
 
     _T5 = (int16_t)var_18;
     _T5 /= 10.0f;
+
+    if (!_roomProbeFound)
+        RETURN_IF_ERROR(readRoomProbe());
+
+    return CommandResult::OK;
+}
+
+// Custom: hydro stove with a room setpoint: the room probe is T1 or T5, depending on the stove.
+// It is the one equal to the room temperature used by the stove (0x2022), T1 and T5 must be read before.
+// While T1 and T5 are too close to tell (cold water), MAINTPROBE is unchanged and this is done again at the next reading
+Palazzetti::CommandResult Palazzetti::readRoomProbe()
+{
+    uint16_t buf;
+    RETURN_IF_ERROR(fumisComReadWord(0x2022, &buf));
+    float roomTemp = (int16_t)buf / 10.0f;
+
+    if (fabsf(_T1 - _T5) < 1.0f)
+        return CommandResult::OK;
+
+    bool isT1 = fabsf(_T1 - roomTemp) < 0.35f; // the probes can change by 0.1 or 0.2 between the Reads
+    bool isT5 = fabsf(_T5 - roomTemp) < 0.35f;
+    if (isT1 || isT5)
+    {
+        _MAINTPROBE = isT1 ? 0 : 4;
+        _roomProbeFound = true;
+    }
+
     return CommandResult::OK;
 }
 

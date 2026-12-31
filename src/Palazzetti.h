@@ -517,7 +517,7 @@ private:
     // PROBES OF THE HYDRO STOVES
     // =================================================================================================================
     //     T1 = supply water, T2 = return water, T5 = room or accumulator tank.
-    //     On some stoves with a room temperature setpoint: T1 = room, T5 = water.
+    //     On some stoves with a room temperature setpoint: T1 = room, T5 = water (see readRoomProbe).
     //     (fw) 0x2022 = room temperature used by the stove (same value as the room probe).
     //
     // =================================================================================================================
@@ -554,6 +554,7 @@ private:
     uint8_t _BLEMBMODE = 0;     // myData.4585 (psStaticData[0x59]) wireless accessories supported by the board (7 or 17 = yes)
     uint8_t _BLEDSPMODE = 0;    // myData.4586 (psStaticData[0x5A]) wireless accessories supported by the display (7 or 17 = yes); remote temperature probes when equal to BLEMBMODE
     uint8_t _MAINTPROBE = 0;    // myData.4587 (psStaticData[0x5B]) probe of the main temperature: 0 = T1, 4 = T5
+    bool _roomProbeFound = true; // false until readRoomProbe can tell T1 from T5 (hydro stoves with a room setpoint)
     uint8_t _STOVETYPE = 0;     // myData.4588 (psStaticData[0x5C]) 1, 3, 5, 7, 8 = air; 2, 4, 6 = hydro; 3, 4 = multifire; 7, 8 = no switch on / off; 8 = no power level
     uint8_t _FAN2TYPE = 0;      // myData.4589 (psStaticData[0x5D]) room fans: above 1, 2 and 3 = first, second and third fan
     uint8_t _FAN2MODE = 0;      // myData.4590 (psStaticData[0x5E]) extra levels of the room fan: 1 = none, 2 = Auto, 3 = Auto and High, 4 = proportional; only 1 or 3 here
@@ -598,6 +599,7 @@ private:
     CommandResult readPelletQtUsed();
     CommandResult readPower();
     CommandResult readPumpRate();
+    CommandResult readRoomProbe();
     CommandResult readSN();
     CommandResult readSetPoint();
     CommandResult readStaticData();
