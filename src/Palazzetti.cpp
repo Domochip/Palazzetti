@@ -542,16 +542,16 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     else
         _AUTONOMYTYPE = 1;
 
-    uint8_t bVar1 = _PARAMS[0x4C];
-    _UICONFIG = bVar1;
+    uint8_t configNumber = _PARAMS[0x4C];
+    _UICONFIG = configNumber;
 
     // Custom: when PAR 76 is 0, the stove uses the configuration 1
-    if (bVar1 == 0)
-        bVar1 = 1;
+    if (configNumber == 0)
+        configNumber = 1;
 
-    RETURN_IF_ERROR(fumisComReadBuff(((bVar1 - 1) * 4) + 0x1E36, buf2));
+    RETURN_IF_ERROR(fumisComReadBuff(((configNumber - 1) * 4) + 0x1E36, buf2));
 
-    bool bVar2 = ((buf2[0] & 0x20) != 0);
+    bool hasWaterPump = ((buf2[0] & 0x20) != 0);
 
     _FAN2TYPE = 1;
     _MAINTPROBE = 0;
@@ -593,7 +593,7 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     if (_HPARAMS[0x26 / 2] & 0x10)
         _FAN2LMIN = 0;
 
-    if (((_HPARAMS[0x38 / 2] + ((bVar1 - 1) * 2)) & 0x800) == 0)
+    if (((_HPARAMS[0x38 / 2] + ((configNumber - 1) * 2)) & 0x800) == 0)
         _FAN2MODE = 3;
 
     if (_FAN2TYPE == 5 || _FAN2TYPE == 3)
@@ -637,28 +637,28 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     }
     _BLEDSPMODE = tmp;
 
-    if (bVar2)
+    if (hasWaterPump)
         _STOVETYPE = 2;
     else
         _STOVETYPE = 1;
 
-    if (bVar1 < 3)
+    if (configNumber < 3)
     {
         RETURN_IF_ERROR(fumisComReadBuff(0x1E36, buf2));
 
-        if (bVar1 == 2)
+        if (configNumber == 2)
             buf2[1] = buf2[5];
 
         if (buf2[1] & 4)
         {
             _FLUID = 0;
-            if (bVar2)
+            if (hasWaterPump)
                 _MAINTPROBE = 4;
         }
         else
             _FLUID = 1;
     }
-    else if (bVar1 == 5)
+    else if (configNumber == 5)
     {
         _FLUID = 0;
         _STOVETYPE = 2;
@@ -686,7 +686,7 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
                 return CommandResult::ERROR;
 
             _STOVETYPE = 4;
-            if (bVar1 == 2)
+            if (configNumber == 2)
                 _MAINTPROBE = 4;
         }
     }
