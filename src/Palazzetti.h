@@ -34,28 +34,7 @@ private:
     uint16_t _wAddrFeederActiveTime = 0;
     // sFumisComData.4 and sFumisComData.8: see FumisLink
 
-    // uint16_t serialPortModel = 2; // myData.32  depend of board name : 1=omni-emb; 2=others (always 2 here: the model 2 code is kept, model 1 is removed)
-    // time_t lastGetAllStatusTime;  // myData.36  keep track of last iGetAllStatus
-    // // msgbuf structure used by msgrcv function
-    // struct msgbufR
-    // {
-    //     long mtype;       // myData.40
-    //     char mtext[2048]; // myData.44
-    // } msgbufReceive;
-    // // msgbuf structure used by msgsnd function
-    // struct msgbufS
-    // {
-    //     long mtype;       // myData.2092
-    //     char mtext[2048]; // myData.2096
-    // } msgbufSend;
-    // char path[31] = "/tmp";     // myData.4144  file path to generate msgkey
-    // uint16_t verboseLevel = 0;  // myData.4176
-    // uint16_t comPortNumber = 0; // myData.4180  COM Port path selector (0=>myData.4184; 1=>myData.4188; etc.)
-    // (comPortNumber is replaced by the loopback state of FumisLink)
-    // myData.4184  pointer to string "/dev/ttyS0"
-    // myData.4188  pointer to string "/dev/ttyUSB0"
-    // myData.4192  pointer to string "/dev/ttyUSB1"
-    // myData.4196  pointer to string "/dev/ttyACM0"
+    // myData.32 to myData.4196: Linux only (box model, message queues, serial ports), not needed here
     // int _MBTYPE = 0; // myData.4200  0 for Fumis; 100(0x64) for Micronova (always 0 here: only Fumis is supported)
     // uint16_t _MBTYPEMicronova = 0; // myData.4204  MBTYPE Micronova Only
     uint8_t _HWTYPE = 0; // myData.4208
