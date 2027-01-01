@@ -475,7 +475,7 @@ private:
     //     +512   (fw) air pulse or grate cleaning (PAR 63)
     //     +1024  (fw) modulating water pump (hPAR 70, 71)
     //     +2048  (fw) external room thermostat (I03 or T05), room probe ignored    -> FAN2MODE
-    //     +4096  (fw) accumulator tank (PAR 84..86), normal type unless L +32768
+    //     +4096  (fw) accumulator tank: the setpoint is PAR 84, unless L +1024     -> FLUID
     //     +8192  (fw) setpoint x5 compared to T4
     //     +16384 LambdaTronic: fan 1 regulated on the flue gas oxygen (PAR 98..100)
     //     +32768 unknown

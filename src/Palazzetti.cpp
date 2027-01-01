@@ -647,13 +647,22 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
         RETURN_IF_ERROR(fumisComReadBuff(0x1E36, buf2));
 
         if (configNumber == 2)
+        {
             buf2[1] = buf2[5];
+            buf2[3] = buf2[7];
+        }
 
         if (buf2[1] & 4)
         {
             _FLUID = 0;
             if (hasWaterPump)
                 _MAINTPROBE = 4;
+        }
+        else if (buf2[3] & 0x10)
+        {
+            // Custom: accumulator tank (Configuration H +4096): the setpoint is PAR 84, like the configurations 3 and 4
+            _FLUID = 2;
+            _MAINTPROBE = 4;
         }
         else
             _FLUID = 1;
