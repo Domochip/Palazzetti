@@ -436,6 +436,11 @@ Palazzetti::CommandResult Palazzetti::readSetPoint()
         uint16_t data;
         RETURN_IF_ERROR(fumisComReadByte(0x1C54, &data));
         _SETP = (int16_t)data;
+
+        // Custom: with a tank, the Eco-mode is always on and the stove restarts at PAR 84 - PAR 50 [C]
+        RETURN_IF_ERROR(fumisComReadByte(0x1C32, &data));
+        _SECO = data;
+        _BECO = 1;
     }
 
     return CommandResult::OK;

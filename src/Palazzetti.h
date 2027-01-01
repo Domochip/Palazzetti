@@ -75,7 +75,7 @@ private:
     uint16_t _F3L = 0;   // myData.4360
     uint16_t _F4L = 0;   // myData.4364
 
-    uint8_t _BECO = 0; // myData.4368 1 = Eco-mode on, PAR 53 > 0 (library)
+    uint8_t _BECO = 0; // myData.4368 1 = Eco-mode on: PAR 53 > 0, always with a tank (library)
 
     uint8_t _PWR = 0; // myData.4369 0x202A: power level 1..5 (fw)
     // uint8_t _RPWR = 0; // myData.4370 (Micronova Only)
