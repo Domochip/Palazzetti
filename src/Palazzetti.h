@@ -525,7 +525,6 @@ private:
     // =================================================================================================================
     //     0x2000         DPT       minutes before a delayed start, 0xFFFF = none (so DPT and the DP bit of EFLAGS mean nothing)
     //     0x2002         PQT       minutes before a delayed stop, 0xFFFF = none; the pellets used are at 0x209E
-    //     0x209A         FDR       feeder time, but this library reads 0x1FAE when CORE is 0 and VER is below 35
     //     0x200E, 0x2012 T1, T5    see PROBES OF THE HYDRO STOVES; T1 is replaced by the word written to 0x20A2 on the bus (0.1 C), for a limited time
     //     hPAR 4                   blow cleaning at power 5: fan 1 speed + 256 x its speed when the sensor fails (see hPAR 106 +2048)
     //     hPAR 5                   blow cleaning at power 5: pellets fed (0 = none)

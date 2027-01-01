@@ -1014,7 +1014,8 @@ Palazzetti::CommandResult Palazzetti::readStaticData()
 
     // Custom: better feeder active time address based on Core and Version
     // (original: based on Model and Version: 0x209A for models 500-599, otherwise 0x1FAE if VER < 31, 0x1FAC if VER < 40, else 0x209A)
-    if (_CORE != 0 || _VER >= 40)
+    // (version 0: the version is not filled in by the manufacturer)
+    if (_CORE != 0 || _VER == 0 || _VER >= 40)
         _wAddrFeederActiveTime = 0x209A;
     else if (_VER < 35)
         _wAddrFeederActiveTime = 0x1FAE;
