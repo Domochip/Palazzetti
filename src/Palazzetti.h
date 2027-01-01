@@ -474,7 +474,7 @@ private:
     //     +256   (fw) LevelTronic: pellet distance sensor (PAR 98..100)
     //     +512   (fw) air pulse or grate cleaning (PAR 63)
     //     +1024  (fw) modulating water pump (hPAR 70, 71)
-    //     +2048  (fw) external room thermostat (I03 or T05), room probe ignored    -> FAN2MODE
+    //     +2048  (fw) external room thermostat (I03 or T05), room probe ignored    -> FAN2MODE, SETP
     //     +4096  (fw) accumulator tank: the setpoint is PAR 84, unless L +1024     -> FLUID
     //     +8192  (fw) setpoint x5 compared to T4
     //     +16384 LambdaTronic: fan 1 regulated on the flue gas oxygen (PAR 98..100)
@@ -554,6 +554,7 @@ private:
     uint8_t _BLEDSPMODE = 0;    // myData.4586 (psStaticData[0x5A]) wireless accessories supported by the display (7 or 17 = yes); remote temperature probes when equal to BLEMBMODE
     uint8_t _MAINTPROBE = 0;    // myData.4587 (psStaticData[0x5B]) probe of the main temperature: 0 = T1, 4 = T5
     bool _roomProbeFound = true; // false until readRoomProbe can tell T1 from T5 (hydro stoves with a room setpoint)
+    bool _externalThermostat = false; // the configuration in use has an external room thermostat (H +2048)
     uint8_t _STOVETYPE = 0;     // myData.4588 (psStaticData[0x5C]) 1, 3, 5, 7, 8 = air; 2, 4, 6 = hydro; 3, 4 = multifire; 7, 8 = no switch on / off; 8 = no power level
     uint8_t _FAN2TYPE = 0;      // myData.4589 (psStaticData[0x5D]) room fans: above 1, 2 and 3 = first, second and third fan
     uint8_t _FAN2MODE = 0;      // myData.4590 (psStaticData[0x5E]) extra levels of the room fan: 1 = none, 2 = Auto, 3 = Auto and High, 4 = proportional; only 1 or 3 here

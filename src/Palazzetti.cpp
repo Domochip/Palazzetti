@@ -412,7 +412,7 @@ Palazzetti::CommandResult Palazzetti::readFanLevels()
 // (original: iGetSetPointAtech)
 Palazzetti::CommandResult Palazzetti::readSetPoint()
 {
-    if (_STOVETYPE == 1 && _PARAMS[0x4C] == 2)
+    if (_STOVETYPE == 1 && _externalThermostat) // Custom: the flag instead of the configuration 2
     {
         _SETP = 0;
     }
@@ -515,7 +515,7 @@ Palazzetti::CommandResult Palazzetti::readStatus()
     if (_LSTATUS != 9)
         return CommandResult::OK;
 
-    if (_STOVETYPE != 2 || (_UICONFIG != 1 && _UICONFIG != 3 && _UICONFIG != 4))
+    if (_STOVETYPE != 2 || _FLUID == 0) // Custom: the setpoint type instead of the configurations 1, 3 and 4
     {
         _LSTATUS = 0x33;
     }
@@ -598,7 +598,9 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     if (_HPARAMS[0x26 / 2] & 0x10)
         _FAN2LMIN = 0;
 
-    if (((_HPARAMS[0x38 / 2] + ((configNumber - 1) * 2)) & 0x800) == 0)
+    // Custom: the flag of the configuration in use, not always the one of the configuration 1
+    _externalThermostat = ((buf2[3] & 8) != 0); // H +2048
+    if (!_externalThermostat)
         _FAN2MODE = 3;
 
     if (_FAN2TYPE == 5 || _FAN2TYPE == 3)
@@ -642,50 +644,29 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
     }
     _BLEDSPMODE = tmp;
 
-    if (hasWaterPump)
-        _STOVETYPE = 2;
-    else
-        _STOVETYPE = 1;
-
-    if (configNumber < 3)
-    {
-        RETURN_IF_ERROR(fumisComReadBuff(0x1E36, buf2));
-
-        if (configNumber == 2)
-        {
-            buf2[1] = buf2[5];
-            buf2[3] = buf2[7];
-        }
-
-        if (buf2[1] & 4)
-        {
-            _FLUID = 0;
-            if (hasWaterPump)
-                _MAINTPROBE = 4;
-        }
-        else if (buf2[3] & 0x10)
-        {
-            // Custom: accumulator tank (Configuration H +4096): the setpoint is PAR 84, like the configurations 3 and 4
-            _FLUID = 2;
-            _MAINTPROBE = 4;
-        }
-        else
-            _FLUID = 1;
-    }
-    else if (configNumber == 5)
+    // Custom: the setpoint comes from the flags of the configuration in use, not from its number (except for 5)
+    if (configNumber == 5)
     {
         _FLUID = 0;
-        _STOVETYPE = 2;
         _MAINTPROBE = 4;
         _FAN2TYPE = 2;
         _FAN2MODE = 3;
     }
-    else
+    else if (buf2[1] & 4) // L +1024: room setpoint
+    {
+        _FLUID = 0;
+        if (hasWaterPump)
+            _MAINTPROBE = 4;
+    }
+    else if (buf2[3] & 0x10) // H +4096: accumulator tank
     {
         _FLUID = 2;
-        _STOVETYPE = 2;
         _MAINTPROBE = 4;
     }
+    else
+        _FLUID = 1;
+
+    _STOVETYPE = (hasWaterPump || _FLUID != 0 || configNumber == 5) ? 2 : 1;
 
     if (500 < _MOD && _MOD < 600)
     {
@@ -700,8 +681,6 @@ Palazzetti::CommandResult Palazzetti::readStoveConfiguration()
                 return CommandResult::ERROR;
 
             _STOVETYPE = 4;
-            if (configNumber == 2)
-                _MAINTPROBE = 4;
         }
     }
 
@@ -1084,7 +1063,7 @@ Palazzetti::CommandResult Palazzetti::initialize()
     // check the stove answers by reading its STATUS
     // this is also the first exchange, so the loopback is detected on 0x201C,
     // an address where the Response cannot look like the echo of the Request (see FumisLink::exchange)
-    // (original: iGetStatusAtech, but its LSTATUS computation needs STOVETYPE and UICONFIG, not read yet)
+    // (original: iGetStatusAtech, but its LSTATUS computation needs STOVETYPE and FLUID, not read yet)
     RETURN_IF_ERROR(fumisComReadByte(0x201C, &_STATUS));
 
     // read the static data (serial number, firmware, parameters, configuration, limits)
@@ -1092,7 +1071,7 @@ Palazzetti::CommandResult Palazzetti::initialize()
     //  read /etc/appliancelabel and sent 'GET STDT': not needed here)
     RETURN_IF_ERROR(readStaticData());
 
-    // compute the full status now that STOVETYPE and UICONFIG are known (not in original)
+    // compute the full status now that STOVETYPE and FLUID are known (not in original)
     RETURN_IF_ERROR(readStatus());
 
     _isInitialized = true;
